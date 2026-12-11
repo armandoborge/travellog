@@ -17,6 +17,20 @@ require('../config/env');
 const fs = require('fs-extra');
 const chalk = require('chalk');
 const webpack = require('webpack');
+
+// webpack-dev-server 2 loads spdy -> http-deceiver, which reads
+// process.binding('http_parser'), removed in Node 26.
+const originalBinding = process.binding;
+process.binding = function(name) {
+  if (name === 'http_parser') {
+    return {
+      HTTPParser: require('_http_common').HTTPParser,
+      methods: require('http').METHODS,
+    };
+  }
+  return originalBinding.apply(process, arguments);
+};
+
 const WebpackDevServer = require('webpack-dev-server');
 const clearConsole = require('react-dev-utils/clearConsole');
 const checkRequiredFiles = require('react-dev-utils/checkRequiredFiles');
